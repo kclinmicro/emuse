@@ -249,6 +249,7 @@ def test_compare_to_negative_controls():
 
     assert flags["enriched"].tolist() == [True, False, False, False]
     assert flags["absent_in_controls"].tolist() == [False, False, False, True]
+    assert flags["highlight"].tolist() == ["not_in_control", "", "", "not_in_control"]
 
 # This test tests the behavior of compare_to_negative_controls when no negative controls are provided. It checks that the flags for "absent_in_controls" and "enriched" are correctly set to False for all species in the sample.
 

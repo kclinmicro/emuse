@@ -28,6 +28,7 @@ DISPLAY_COLUMNS = {
     "median_identity": "median aligned identity",
     "median_coverage": "median aligned coverage",
 }
+HIGHLIGHT_COLOURS = {"spike": "#ddd6fe", "not_in_control": "#dcfce7"}
 
 
 def main():
@@ -106,15 +107,14 @@ def main():
         low_abundance_cutoff=LOW_ABUNDANCE_CUTOFF,
     )
 
+    def highlight_row(row):
+        colour = HIGHLIGHT_COLOURS.get(flags.loc[row.name, "highlight"])
+        return [f"background-color: {colour}" if colour else ""] * len(row)
+
     # Define function for spike species
     def highlight_species(row):
         if is_spike(row, highlight):
-            return ["background-color: #ddd6fe"] * len(row)
-        return [""] * len(row)
-
-    def not_in_control(row):
-        if flags.loc[row.name, "absent_in_controls"] or flags.loc[row.name, "enriched"]:
-            return ["background-color: #dcfce7"] * len(row)
+            return [f"background-color: {HIGHLIGHT_COLOURS['spike']}"] * len(row)
         return [""] * len(row)
 
     def low_abundance(row):
@@ -124,8 +124,7 @@ def main():
 
     # Apply functions for negative control comparisons, spike species and low abundance
     styled_abundance = (abundance_assignment.rename(columns=DISPLAY_COLUMNS).style
-        .apply(not_in_control, axis=1)
-        .apply(highlight_species, axis=1)
+        .apply(highlight_row, axis=1)
         .apply(low_abundance, axis=1)
         .format({
             "estimated read counts": "{:.0f}",

@@ -51,10 +51,20 @@ def compare_to_negative_controls(sample, controls, spike_species=(), normalising
     for _, row in sample.iterrows():
         present_in = [control for control in controls if not absent_in_negative_control(row, control)]
         enriched = all(is_enriched(row, sample, control, normalising_spike_species, fold) for control in present_in)
-        flags.append({
+        row_flags = {
             "spike": is_spike(row, spike_species),
             "absent_in_controls": bool(controls) and not present_in,
             "enriched": bool(present_in) and enriched,
             "low_abundance": is_low_abundance(row, low_abundance_cutoff),
-        })
+        }
+        row_flags["highlight"] = highlight(row_flags)
+        flags.append(row_flags)
     return pd.DataFrame(flags, index=sample.index)
+
+
+def highlight(flags):
+    if flags["spike"]:
+        return "spike"
+    if flags["absent_in_controls"] or flags["enriched"]:
+        return "not_in_control"
+    return ""
