@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [dev]
+
+### Added
+
+- [#47](https://github.com/kclinmicro/emuse/issues/47) Added `emuse alignment-metrics` for writing the alignment metrics to a TSV, which `--alignment-metrics` (`-m`) uses instead of the SAM when present, and `read_alignment_metrics` for reading it (by @ryanjameskennedy)
+
+### Changed
+
+- [#47](https://github.com/kclinmicro/emuse/issues/47) Changed `read_rel_abundance`, `read_assignment_summary` and the alignment metrics to return all columns with machine names (`tax_id`, `estimated_counts`, …), with the report applying the display labels. `compare_to_negative_controls` now also returns a `highlight` column, which the report uses for its highlighting (by @ryanjameskennedy)
+
 ## [1.3.0]
 
 ### Added
