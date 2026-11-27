@@ -8,5 +8,5 @@ def read_assignment_summary(path):
     # Compute mean and median for each column
     assignment_summary = assignment_filtered.agg(['median', 'mean']).T.reset_index()
     # Rename columns
-    assignment_summary.columns = ['tax id', 'median probability*', 'mean probability*']
+    assignment_summary.columns = ['tax_id', 'median_probability', 'mean_probability']
     return assignment_summary

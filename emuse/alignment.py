@@ -49,9 +49,9 @@ def get_alignment_metrics(sample_name, input_dir):
             taxon = taxtr.taxid_to_label(taxid)
             aln_infos.append(
                 {
-                    "tax id": taxid,
-                    "median aligned identity": median_id,
-                    "median aligned coverage": median_cov,
+                    "tax_id": taxid,
+                    "median_identity": median_id,
+                    "median_coverage": median_cov,
                 }
             )
 
