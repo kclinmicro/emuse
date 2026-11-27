@@ -121,6 +121,21 @@ emuse \
 | `--version`           | `-v`  | No       | Print the installed emuse version and exit                                                                                                      |
 | `--analysis-type`     | `-a`  | No       | Type of analysis: 16s or its. Default is 16s                                                                                                    |
 
+### Alignment metrics
+
+`--alignment-metrics` computes the metrics from Emu's alignments
+(`<sample>_*emu_alignments.sam`, Emu `--keep-files`). The SAM is large, so the
+metrics can instead be written once to a small TSV with:
+
+```bash
+emuse alignment-metrics \
+  --alignments <sample>_emu_alignments.sam \
+  --output-file <sample>_alignment-metrics.tsv
+```
+
+If `results/<sample>_alignment-metrics.tsv` exists, `--alignment-metrics` uses it
+and the SAM is not needed.
+
 ### Roadmap
 
 Emuse currently expects a TRANA pipeline run directory. A future release will

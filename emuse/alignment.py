@@ -1,69 +1,61 @@
+import argparse
 from pathlib import Path
 import statistics
 
 import pandas as pd
 import pysam
 
-from emuse.taxonomy import TaxTranslator
 from emuse.find_files import find_emu_file
+
+ALIGNMENT_METRICS_COLUMNS = ["tax_id", "median_identity", "median_coverage"]
 
 
 def get_alignment_metrics(sample_name, input_dir):
-    abundance_file = find_emu_file(Path(input_dir, "results"), sample_name, "rel-abundance.tsv")
-    assignment_file = find_emu_file(Path(input_dir, "results"), sample_name, "read-assignment-distributions.tsv")
+    """Alignment metrics from <sample>_alignment-metrics.tsv if it exists, otherwise from the SAM."""
+    metrics_file = Path(input_dir, "results", f"{sample_name}_alignment-metrics.tsv")
+    if metrics_file.exists():
+        return read_alignment_metrics(metrics_file)
     alignment_file = find_emu_file(Path(input_dir, "results"), sample_name, "emu_alignments.sam")
+    return alignment_metrics(alignment_file)
 
-    df_abundance_unsorted = pd.read_csv(abundance_file, sep="\t")
-    df_abundance = df_abundance_unsorted.sort_values("abundance", ascending=False)
 
-    df_reads = load_read_file(assignment_file, df_abundance)
-    colnames_taxids = df_reads.columns
+def read_alignment_metrics(path):
+    return pd.read_csv(path, sep="\t", dtype={"tax_id": str})
 
-    align_file = pysam.AlignmentFile(alignment_file)
+
+def alignment_metrics(alignment_file):
+    align_file = pysam.AlignmentFile(str(alignment_file))
 
     alns_all = {}
     for aln in align_file:
-        readid = aln.query_name  # Ex: b9bb144e-eb53-4509-8931-5f4477444a48
-        refname = aln.reference_name  # Ex: 562:emu_db:23853
-        taxid = str(aln.reference_name).split(":")[0]  # Ex: 562
-        refid = aln.reference_id  # Ex: 23853
-
-        if aln.is_secondary or aln.is_supplementary:
+        if aln.is_unmapped or aln.is_secondary or aln.is_supplementary:
             # We don't count these
             continue
+        taxid = aln.reference_name.split(":")[0]  # Ex: 562:emu_db:23853 -> 562
+        alns_all.setdefault(taxid, []).append(aln)
 
-        if taxid not in alns_all:
-            alns_all[taxid] = []
-        alns_all[taxid].append(aln)
-
-    taxtr = TaxTranslator()
     aln_infos = []
-    i = 1
-    for taxid in colnames_taxids:
-        if taxid in alns_all:
-            alns = alns_all[taxid]
-            identities, coverages = collect_distribution(alns, align_file)
-            median_id = statistics.median(identities)
-            median_cov = statistics.median(coverages)
-            abundance = float(df_abundance[df_abundance["tax_id"] == taxid]["abundance"].values[0])
-            taxon = taxtr.taxid_to_label(taxid)
-            aln_infos.append(
-                {
-                    "tax_id": taxid,
-                    "median_identity": median_id,
-                    "median_coverage": median_cov,
-                }
-            )
-
-    df_aln_metrics = pd.DataFrame(aln_infos)
-    return df_aln_metrics
+    for taxid, alns in alns_all.items():
+        identities, coverages = collect_distribution(alns, align_file)
+        aln_infos.append({
+            "tax_id": taxid,
+            "median_identity": statistics.median(identities),
+            "median_coverage": statistics.median(coverages),
+        })
+    return pd.DataFrame(aln_infos, columns=ALIGNMENT_METRICS_COLUMNS)
 
 
-def load_read_file(readassmt_path, df_abundance):
-    df_reads = pd.read_csv(readassmt_path, sep="\t", header=0)
-    colnames_sorted = [cn for cn in df_abundance["tax_id"] if cn in df_reads.columns]
-    df_reads = df_reads[colnames_sorted]
-    return df_reads
+def main(argv=None):
+    argp = argparse.ArgumentParser(
+        prog="emuse alignment-metrics",
+        description="Write the median aligned identity and coverage per taxon from Emu's alignments",
+    )
+    argp.add_argument("-a", "--alignments", type=Path, required=True,
+                      help="Emu emu_alignments.sam (Emu --keep-files)")
+    argp.add_argument("-o", "--output-file", type=Path, required=True, help="Path to the output TSV")
+    args = argp.parse_args(argv)
+
+    alignment_metrics(args.alignments).to_csv(args.output_file, sep="\t", index=False)
 
 
 def collect_distribution(alns, alignment_file):

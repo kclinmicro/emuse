@@ -3,7 +3,7 @@ import subprocess as sp
 from importlib.metadata import version
 
 from emuse.make_report import main
-from emuse.alignment import calculate_align_stats, get_align_stats
+from emuse.alignment import calculate_align_stats, get_align_stats, read_alignment_metrics
 from emuse.find_files import find_emu_file
 from emuse.negative_control import compare_to_negative_controls
 import pandas as pd
@@ -232,6 +232,16 @@ def create_alignment_file(read_seq, db_seq):
         )
 
         return sam_align_path
+
+
+def test_alignment_metrics_subcommand(tmp_path):
+    sam = create_alignment_file_subset(100, 60)
+    metrics_file = tmp_path / "metrics.tsv"
+
+    main(["alignment-metrics", "-a", sam, "-o", str(metrics_file)])
+
+    metrics = read_alignment_metrics(metrics_file)
+    assert metrics.to_dict("records") == [{"tax_id": "dbseq1", "median_identity": 1.0, "median_coverage": 0.6}]
 
 
 def test_compare_to_negative_controls():
