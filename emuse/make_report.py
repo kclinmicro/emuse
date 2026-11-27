@@ -19,6 +19,17 @@ from emuse.find_files import find_emu_file
 DATA_DIR = resources.files("emuse") / "data"
 DEFAULT_CONFIG = DATA_DIR / "configs" / "config.toml"
 
+REPORT_COLUMNS = ["abundance", "species", "genus", "family", "tax_id", "estimated_counts"]
+DISPLAY_COLUMNS = {
+    "tax_id": "tax id",
+    "estimated_counts": "estimated read counts",
+    "median_probability": "median probability*",
+    "mean_probability": "mean probability*",
+    "median_identity": "median aligned identity",
+    "median_coverage": "median aligned coverage",
+}
+
+
 def main():
     argp = argparse.ArgumentParser()
     argp.add_argument("-v", "--version", action="version", version=f"%(prog)s {version('emuse')}")
@@ -51,21 +62,21 @@ def main():
     neg_controls = {}
     for neg_control in args.neg_controls:
         neg_control_file = find_emu_file(Path(args.input_dir, "results"), neg_control, "rel-abundance.tsv")
-        neg_control_ordered = read_rel_abundance(neg_control_file)
+        neg_control_ordered = read_rel_abundance(neg_control_file)[REPORT_COLUMNS]
         # Create fake index column for styling purposes (need it to start from 1 instead of 0)
         neg_control_ordered.insert(0, "row", range(1, len(neg_control_ordered) + 1))
         if args.alignment_metrics:
             neg_control_alignment_metrics = get_alignment_metrics(neg_control, args.input_dir)
-            neg_control_ordered = neg_control_ordered.merge(neg_control_alignment_metrics, on="tax id", how="left")
+            neg_control_ordered = neg_control_ordered.merge(neg_control_alignment_metrics, on="tax_id", how="left")
         neg_controls[neg_control] = neg_control_ordered
 
     # Load sample abundance table
     abundance_file = find_emu_file(Path(args.input_dir, "results"), args.sample_name, "rel-abundance.tsv")
-    abundance_ordered = read_rel_abundance(abundance_file)
+    abundance_ordered = read_rel_abundance(abundance_file)[REPORT_COLUMNS]
 
     # Merge abundance and assignment if prob_score is given
     if args.prob_score:
-        abundance_assignment = abundance_ordered.merge(assignment_summary, on="tax id", how="left")
+        abundance_assignment = abundance_ordered.merge(assignment_summary, on="tax_id", how="left")
     else:
         abundance_assignment = abundance_ordered
 
@@ -75,7 +86,7 @@ def main():
     # Merge abundance and alignment based metrics
     if args.alignment_metrics:
         alignment_metrics = get_alignment_metrics(args.sample_name, args.input_dir)
-        abundance_assignment = abundance_assignment.merge(alignment_metrics, on="tax id", how="left")
+        abundance_assignment = abundance_assignment.merge(alignment_metrics, on="tax_id", how="left")
 
     # Spike species and cutoff values
     with open(args.config, "rb") as f:
@@ -112,7 +123,7 @@ def main():
         return [""] * len(row)
 
     # Apply functions for negative control comparisons, spike species and low abundance
-    styled_abundance = (abundance_assignment.style
+    styled_abundance = (abundance_assignment.rename(columns=DISPLAY_COLUMNS).style
         .apply(not_in_control, axis=1)
         .apply(highlight_species, axis=1)
         .apply(low_abundance, axis=1)
@@ -135,7 +146,7 @@ def main():
     # Apply functions for spike species and low abundance
     neg_control_tables = {}
     for neg_control, neg_control_ordered in neg_controls.items():
-        styled_neg_control = (neg_control_ordered.style
+        styled_neg_control = (neg_control_ordered.rename(columns=DISPLAY_COLUMNS).style
             .apply(highlight_species, axis=1)
             .apply(low_abundance, axis=1)
             .format({
