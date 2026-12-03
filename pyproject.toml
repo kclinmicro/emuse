@@ -21,7 +21,7 @@ dependencies = [
 Homepage = "https://github.com/kclinmicro/emuse"
 
 [project.scripts]
-emuse = "emuse.make_report:main"
+emuse = "emuse.cli:main"
 
 [tool.pixi.workspace]
 channels = ["conda-forge", "bioconda"]

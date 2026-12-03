@@ -2,7 +2,7 @@
 import subprocess as sp
 from importlib.metadata import version
 
-from emuse.make_report import main
+from emuse.cli import main
 from emuse.alignment import calculate_align_stats, get_align_stats, get_alignment_metrics, read_alignment_metrics
 from emuse.find_files import find_emu_file
 from emuse.negative_control import compare_to_negative_controls
@@ -31,6 +31,16 @@ def test_cli_version(flag, monkeypatch, capsys):
     output = capsys.readouterr()
     assert output.out == f"emuse {version('emuse')}\n"
     assert output.err == ""
+
+
+@mark.parametrize("prefix", [["report"], []])
+def test_cli_report_is_default(prefix, monkeypatch):
+    calls = []
+    monkeypatch.setattr("emuse.make_report.run", calls.append)
+
+    main([*prefix, "-i", "in", "-o", "out.html", "-s", "s1"])
+
+    assert calls[0].sample_name == "s1"
 
 
 def test_find_emu_file(tmp_path):

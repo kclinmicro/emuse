@@ -1,4 +1,3 @@
-import argparse
 from pathlib import Path
 import statistics
 
@@ -52,18 +51,7 @@ def alignment_metrics(alignment_file, tax_ids):
     return pd.DataFrame(aln_infos, columns=ALIGNMENT_METRICS_COLUMNS)
 
 
-def main(argv=None):
-    argp = argparse.ArgumentParser(
-        prog="emuse alignment-metrics",
-        description="Write the median aligned identity and coverage per taxon from Emu's alignments",
-    )
-    argp.add_argument("-a", "--alignments", type=Path, required=True,
-                      help="Emu emu_alignments.sam (Emu --keep-files)")
-    argp.add_argument("-r", "--read-assignments", type=Path, required=True,
-                      help="Emu read-assignment-distributions.tsv (Emu --keep-read-assignments). Only its taxa are kept")
-    argp.add_argument("-o", "--output-file", type=Path, required=True, help="Path to the output TSV")
-    args = argp.parse_args(argv)
-
+def run(args):
     alignment_metrics(args.alignments, assigned_tax_ids(args.read_assignments)).to_csv(args.output_file, sep="\t", index=False)
 
 
