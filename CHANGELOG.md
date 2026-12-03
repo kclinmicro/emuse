@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- [#49](https://github.com/kclinmicro/emuse/pull/49) Added `emuse alignment-metrics` for writing the alignment metrics to a TSV, which `--alignment-metrics` (`-m`) uses instead of the SAM when present, and `read_alignment_metrics` for reading it (by @ryanjameskennedy)
+- [#49](https://github.com/kclinmicro/emuse/pull/49) Added `emuse alignment-metrics` for writing the alignment metrics to a TSV, which `--alignment-metrics` (`-m`) uses instead of the SAM when present. Only taxa in the read-assignment file are included. Also added `read_alignment_metrics` for reading it (by @ryanjameskennedy)
 
 ### Changed
 

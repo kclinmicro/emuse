@@ -16,14 +16,19 @@ def get_alignment_metrics(sample_name, input_dir):
     if metrics_file.exists():
         return read_alignment_metrics(metrics_file)
     alignment_file = find_emu_file(Path(input_dir, "results"), sample_name, "emu_alignments.sam")
-    return alignment_metrics(alignment_file)
+    assignment_file = find_emu_file(Path(input_dir, "results"), sample_name, "read-assignment-distributions.tsv")
+    return alignment_metrics(alignment_file, assigned_tax_ids(assignment_file))
 
 
 def read_alignment_metrics(path):
     return pd.read_csv(path, sep="\t", dtype={"tax_id": str})
 
 
-def alignment_metrics(alignment_file):
+def assigned_tax_ids(assignment_file):
+    return set(pd.read_csv(assignment_file, sep="\t", nrows=0).columns[1:])
+
+
+def alignment_metrics(alignment_file, tax_ids):
     align_file = pysam.AlignmentFile(str(alignment_file))
 
     alns_all = {}
@@ -32,6 +37,8 @@ def alignment_metrics(alignment_file):
             # We don't count these
             continue
         taxid = aln.reference_name.split(":")[0]  # Ex: 562:emu_db:23853 -> 562
+        if taxid not in tax_ids:
+            continue
         alns_all.setdefault(taxid, []).append(aln)
 
     aln_infos = []
@@ -52,10 +59,12 @@ def main(argv=None):
     )
     argp.add_argument("-a", "--alignments", type=Path, required=True,
                       help="Emu emu_alignments.sam (Emu --keep-files)")
+    argp.add_argument("-r", "--read-assignments", type=Path, required=True,
+                      help="Emu read-assignment-distributions.tsv (Emu --keep-read-assignments). Only its taxa are kept")
     argp.add_argument("-o", "--output-file", type=Path, required=True, help="Path to the output TSV")
     args = argp.parse_args(argv)
 
-    alignment_metrics(args.alignments).to_csv(args.output_file, sep="\t", index=False)
+    alignment_metrics(args.alignments, assigned_tax_ids(args.read_assignments)).to_csv(args.output_file, sep="\t", index=False)
 
 
 def collect_distribution(alns, alignment_file):

@@ -3,7 +3,7 @@ import subprocess as sp
 from importlib.metadata import version
 
 from emuse.make_report import main
-from emuse.alignment import calculate_align_stats, get_align_stats, read_alignment_metrics
+from emuse.alignment import calculate_align_stats, get_align_stats, get_alignment_metrics, read_alignment_metrics
 from emuse.find_files import find_emu_file
 from emuse.negative_control import compare_to_negative_controls
 import pandas as pd
@@ -238,10 +238,28 @@ def test_alignment_metrics_subcommand(tmp_path):
     sam = create_alignment_file_subset(100, 60)
     metrics_file = tmp_path / "metrics.tsv"
 
-    main(["alignment-metrics", "-a", sam, "-o", str(metrics_file)])
+    assignments_file = tmp_path / "assignments.tsv"
+    assignments_file.write_text("read_id\tdbseq1\tother\n")
+
+    main(["alignment-metrics", "-a", sam, "-r", str(assignments_file), "-o", str(metrics_file)])
 
     metrics = read_alignment_metrics(metrics_file)
     assert metrics.to_dict("records") == [{"tax_id": "dbseq1", "median_identity": 1.0, "median_coverage": 0.6}]
+
+    assignments_file.write_text("read_id\tother\n")
+    main(["alignment-metrics", "-a", sam, "-r", str(assignments_file), "-o", str(metrics_file)])
+    assert read_alignment_metrics(metrics_file).empty
+
+
+def test_get_alignment_metrics_prefers_tsv(tmp_path):
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results" / "s1_alignment-metrics.tsv").write_text(
+        "tax_id\tmedian_identity\tmedian_coverage\n562\t0.99\t0.95\n"
+    )
+
+    metrics = get_alignment_metrics("s1", tmp_path)
+
+    assert metrics.to_dict("records") == [{"tax_id": "562", "median_identity": 0.99, "median_coverage": 0.95}]
 
 
 def test_compare_to_negative_controls():
@@ -255,11 +273,11 @@ def test_compare_to_negative_controls():
         pd.DataFrame({"species": species, "abundance": [0.002, 0.4, 0.5]}),
     ]
 
-    flags = compare_to_negative_controls(sample, controls, normalising_spike_species="Imtechella halotolerans")
+    flags = compare_to_negative_controls(sample, controls, spike_species = ["Imtechella halotolerans"], normalising_spike_species="Imtechella halotolerans")
 
     assert flags["enriched"].tolist() == [True, False, False, False]
     assert flags["absent_in_controls"].tolist() == [False, False, False, True]
-    assert flags["highlight"].tolist() == ["not_in_control", "", "", "not_in_control"]
+    assert flags["highlight"].tolist() == ["not_in_control", "", "spike", "not_in_control"]
 
 # This test tests the behavior of compare_to_negative_controls when no negative controls are provided. It checks that the flags for "absent_in_controls" and "enriched" are correctly set to False for all species in the sample.
 
