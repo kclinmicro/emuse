@@ -1,7 +1,5 @@
-import argparse
 from datetime import date
 from importlib import resources
-from importlib.metadata import version
 import sys
 from jinja2 import Environment, FileSystemLoader
 from pathlib import Path
@@ -9,7 +7,6 @@ import re
 import tomllib
 
 from emuse.abundance import read_rel_abundance
-from emuse import alignment
 from emuse.alignment import get_alignment_metrics
 from emuse.negative_control import compare_to_negative_controls, is_low_abundance, is_spike
 from emuse.qc import summary_stats, trana_version
@@ -31,30 +28,8 @@ DISPLAY_COLUMNS = {
 }
 HIGHLIGHT_COLOURS = {"spike": "#ddd6fe", "not_in_control": "#dcfce7"}
 
-SUBCOMMANDS = {"alignment-metrics": alignment.main}
 
-
-def main(argv=None):
-    argv = sys.argv[1:] if argv is None else argv
-    if argv and argv[0] in SUBCOMMANDS:
-        return SUBCOMMANDS[argv[0]](argv[1:])
-    report_main(argv)
-
-
-def report_main(argv):
-    argp = argparse.ArgumentParser(prog="emuse")
-    argp.add_argument("-v", "--version", action="version", version=f"%(prog)s {version('emuse')}")
-    argp.add_argument("-i", "--input-dir", type=str, required=True, help="Path to the input directory containing results")
-    argp.add_argument("-o", "--output-file", type=str, required=True, help="Path to the output report file")
-    argp.add_argument("-s", "--sample-name", type=str, required=True, help="Name of the sample")
-    argp.add_argument("-n", "--neg-control", type=str, nargs="+", default=[], dest="neg_controls", help="Name of one or more negative controls")
-    argp.add_argument("-c", "--config", type=Path, default=DEFAULT_CONFIG, help="Path to config file. Default is the bundled config.toml")
-    argp.add_argument("-p", "--prob-score", action="store_true", help="Include probability score in the report")
-    argp.add_argument("-m", "--alignment-metrics", action="store_true", help="Include metrics based on the raw alignment of reads to the database (percent identity and percent coverage)")
-    argp.add_argument("-a", "--analysis-type", type=str.lower, choices=["16s", "its"], default="16s", help="Type of analysis: 16s or its. Default is 16s")
-
-    args = argp.parse_args(argv)
-
+def run(args):
     if not args.neg_controls:
         print("WARNING: No negative controls specified. Negative control comparisons will not be performed.", file=sys.stderr)
 
@@ -236,6 +211,3 @@ def report_main(argv):
     with open(args.output_file, "w") as f:
         f.write(html)
 
-
-if __name__ == "__main__":
-    main()

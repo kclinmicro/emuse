@@ -53,17 +53,20 @@ This installs the `emuse` command-line tool.
 
 ## Usage
 
-Run the report generator using the installed command:
+emuse has two subcommands, `report` and `alignment-metrics` (`emuse -h` lists
+them). Run the report generator using:
 
 ```bash
-emuse --input-dir <results_directory> \
-                 --output-file <output_file> \
-                 --sample-name <sample_name> \
-                 [--neg-control <negative_control_name> [<negative_control_name> ...]] \
-                 [--config config.toml] \
-                 [--prob-score] \
-                 [--alignment-metrics]
+emuse report --input-dir <results_directory> \
+             --output-file <output_file> \
+             --sample-name <sample_name> \
+             [--neg-control <negative_control_name> [<negative_control_name> ...]] \
+             [--config config.toml] \
+             [--prob-score] \
+             [--alignment-metrics]
 ```
+
+`report` is the default, so `emuse --input-dir …` without a subcommand also works.
 
 > [!WARNING]
 > **Negative control recommended**
@@ -76,7 +79,7 @@ emuse --input-dir <results_directory> \
 ### Example
 Generating a minimal report for 16S analysis:
 ```bash
-emuse \
+emuse report \
   --input-dir results/sample_01 \
   --output-file output/sample_01_report.html \
   --sample-name sample_01 \
@@ -86,7 +89,7 @@ emuse \
 
 Generating a minimal report for ITS analysis:
 ```bash
-emuse \
+emuse report \
   --input-dir results/sample_01 \
   --output-file output/sample_01_report.html \
   --sample-name sample_01 \
@@ -97,7 +100,7 @@ emuse \
 
 Generating a report with probability scores and alignment metrics:
 ```bash
-emuse \
+emuse report \
   --input-dir results/sample_01 \
   --output-file output/sample_01_report.html \
   --sample-name sample_01 \
