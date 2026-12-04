@@ -53,8 +53,8 @@ This installs the `emuse` command-line tool.
 
 ## Usage
 
-emuse has two subcommands, `report` and `alignment-metrics` (`emuse -h` lists
-them). Run the report generator using:
+emuse has three subcommands, `report`, `alignment-metrics` and `split-reads`
+(`emuse -h` lists them). Run the report generator using:
 
 ```bash
 emuse report --input-dir <results_directory> \
@@ -123,6 +123,7 @@ emuse report \
 | `--alignment-metrics` | `-m`  | No       | Include metrics based on the raw alignment of reads to the database (percent identity and percent coverage)                                     |
 | `--version`           | `-v`  | No       | Print the installed emuse version and exit                                                                                                      |
 | `--analysis-type`     | `-a`  | No       | Type of analysis: 16s or its. Default is 16s                                                                                                    |
+| `--blast`             | `-b`  | No       | BLAST results of the split reads, for the BLAST agreement column (see [BLAST agreement](#blast-agreement))                                      |
 
 ### Alignment metrics
 
@@ -141,6 +142,48 @@ emuse alignment-metrics \
 If `results/<sample>_alignment-metrics.tsv` exists, `--alignment-metrics` uses it
 and the SAM is not needed. Only taxa in the read-assignment file are included,
 so the TSV matches the abundance table.
+
+### Split reads
+
+`split-reads` sorts the reads Emu classified into one file per species, using
+Emu's read assignments (Emu `--keep-read-assignments`):
+
+```bash
+emuse split-reads \
+  --read-assignments <sample>_read-assignment-distributions.tsv \
+  --reads <sample>.fastq.gz \
+  --out-dir <sample>_split
+```
+
+Each read goes to its most likely species, as `<tax_id>_<species>.fastq.gz`.
+Reads whose most likely species has a probability below `--min-probability`
+(`-p`, default 0.5) go to `ambiguous`, and reads Emu didn't classify go to
+`unclassified`. It also writes `read_assignments.tsv` (most likely and runner-up
+species per read) and `summary.tsv` (reads per file).
+
+### BLAST agreement
+
+BLASTing the split reads shows how well BLAST agrees with Emu for each species.
+BLAST each species file against a 16S database with taxonomy, such as NCBI's
+`16S_ribosomal_RNA`:
+
+```bash
+for reads in <sample>_split/[0-9]*.fastq.gz; do
+  seqkit fq2fa "$reads" | blastn -db 16S_ribosomal_RNA -max_target_seqs 50 \
+    -outfmt "6 qseqid staxids bitscore" > "${reads%.fastq.gz}.blast.tsv"
+done
+```
+
+and give the results to the report with `--blast <sample>_split/*.blast.tsv`.
+For each read, emuse takes the best BLAST hits (bitscore within 2% of the read's
+top hit). A read agrees with Emu if the Emu species is the only species among
+them. The BLAST agreement column is the percentage of each species' BLASTed
+reads that agree, and the cell gets redder the lower it is. Species are
+compared by tax ID, so the BLAST database needs species-level tax IDs.
+
+Species that 16S can't tell apart, such as *E. coli* and *Shigella*, can be
+listed in `species_groups` in the config. They are counted as one species, so
+they don't show up as disagreement.
 
 ### Roadmap
 
@@ -163,6 +206,7 @@ report:
 | `normalising_spike_species` | Spike species used to normalise sample abundances when comparing them with negative control.                                                              |
 | `enrichment_fold_cutoff`    | Fold-change threshold for highlighting enriched species in green. A value of 25 means the normalised abundance in the sample must be greater than 25 times the normalised abundance in the negative control to be highlighted green. Default: 25. |
 | `low_abundance_cutoff`      | Relative-abundance threshold below which species are displayed in a lighter grey text, reducing visual emphasis. Default: 0.005 (0.5% relative abundance) |
+| `species_groups`            | Lists of species counted as one species in the BLAST agreement column (`--blast`). Default: *E. coli* and *Shigella*.                                     |
 
 Define all spike species in the `spike_species` list. The species used for
 normalisation is specified separately using `normalising_spike_species`, which
@@ -204,12 +248,14 @@ the following columns:
 | Mean probability*         | Mean probability of the assigned taxon across reads   |
 | Median aligned identity** | Median aligned percent identity                       |
 | Median aligned coverage** | Median aligned percent coverage                       |
+| BLAST agreement***        | Percentage of reads whose best BLAST hits agree       |
 
 *: The two columns for median and mean probability is by default not included in
 the table. These can be added by supplying the argument --prob_score (-p).
 **: The two columns for median aligned identity and coverage is by default not
 included in the table. These can be added by supplying the argument
 --alignment-metrics (-m).
+***: Only included when BLAST results are given with --blast (-b).
 
 **Color coding:**
 

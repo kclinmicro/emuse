@@ -1,11 +1,19 @@
 import argparse
+import logging
 from importlib.metadata import version
 from pathlib import Path
 import sys
 
-from emuse import alignment, make_report
+from emuse import alignment, make_report, split_reads
 
 TOP_LEVEL_FLAGS = {"-h", "--help", "-v", "--version"}
+
+
+def probability(value):
+    value = float(value)
+    if not 0 <= value <= 1:
+        raise argparse.ArgumentTypeError("must be between 0 and 1")
+    return value
 
 
 def build_parser():
@@ -22,6 +30,8 @@ def build_parser():
     report.add_argument("-p", "--prob-score", action="store_true", help="Include probability score in the report")
     report.add_argument("-m", "--alignment-metrics", action="store_true", help="Include metrics based on the raw alignment of reads to the database (percent identity and percent coverage)")
     report.add_argument("-a", "--analysis-type", type=str.lower, choices=["16s", "its"], default="16s", help="Type of analysis: 16s or its. Default is 16s")
+    report.add_argument("-b", "--blast", type=Path, nargs="+", default=[],
+                        help="BLAST results of the split reads (blastn -outfmt \"6 qseqid staxids bitscore\") for the BLAST agreement column")
     report.set_defaults(func=make_report.run)
 
     metrics = subcommands.add_parser("alignment-metrics", help="Write the median aligned identity and coverage per taxon to a TSV")
@@ -30,6 +40,16 @@ def build_parser():
                          help="Emu read-assignment-distributions.tsv (Emu --keep-read-assignments). Only its taxa are kept")
     metrics.add_argument("-o", "--output-file", type=Path, required=True, help="Path to the output TSV")
     metrics.set_defaults(func=alignment.run)
+
+    split = subcommands.add_parser("split-reads", help="Sort reads into one file per species using Emu's read assignments")
+    split.add_argument("-r", "--read-assignments", type=Path, required=True,
+                       help="Emu read-assignment-distributions.tsv (Emu --keep-read-assignments)")
+    split.add_argument("-q", "--reads", type=Path, required=True, help="The FASTQ or FASTA file Emu classified, optionally gzipped")
+    split.add_argument("-o", "--out-dir", type=Path, required=True, help="Directory for the split reads")
+    split.add_argument("-p", "--min-probability", type=probability, default=split_reads.DEFAULT_MIN_PROBABILITY,
+                       help=f"Reads whose most likely species has a lower probability go to {split_reads.AMBIGUOUS}. "
+                            f"Default is {split_reads.DEFAULT_MIN_PROBABILITY}")
+    split.set_defaults(func=split_reads.run)
 
     return argp, set(subcommands.choices)
 
@@ -40,4 +60,5 @@ def main(argv=None):
     if argv and argv[0] not in commands and argv[0] not in TOP_LEVEL_FLAGS:
         argv = ["report", *argv]
     args = argp.parse_args(argv)
+    logging.basicConfig(format="%(levelname)s: %(message)s")
     args.func(args)

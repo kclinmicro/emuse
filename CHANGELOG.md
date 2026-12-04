@@ -13,7 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [#49](https://github.com/kclinmicro/emuse/pull/49) Added a central CLI (`emuse/cli.py`) with `report` and `alignment-metrics` subcommands, and `python -m emuse`. `report` is the default, so existing `emuse -i …` calls still work (by @ryanjameskennedy)
 
+- [#52](https://github.com/kclinmicro/emuse/pull/52) Added `emuse split-reads` for sorting reads into one file per species using Emu's read assignments, and `--blast` (`-b`) for a BLAST agreement column in the report, with `species_groups` in the config for species counted as one (by @ryanjameskennedy)
+
 ### Changed
+
+- [#52](https://github.com/kclinmicro/emuse/pull/52) Changed warnings to use Python's `logging` ([#42](https://github.com/kclinmicro/emuse/issues/42)) and missing values in the report tables to show `-` instead of `nan` ([#31](https://github.com/kclinmicro/emuse/issues/31)) (by @ryanjameskennedy)
 
 - [#49](https://github.com/kclinmicro/emuse/pull/49) Changed `read_rel_abundance`, `read_assignment_summary` and the alignment metrics to return all columns with machine names (`tax_id`, `estimated_counts`, …), with the report applying the display labels. `compare_to_negative_controls` now also returns a `highlight` column, which the report uses for its highlighting (by @ryanjameskennedy)
 
