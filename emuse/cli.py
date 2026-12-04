@@ -30,6 +30,8 @@ def build_parser():
     report.add_argument("-p", "--prob-score", action="store_true", help="Include probability score in the report")
     report.add_argument("-m", "--alignment-metrics", action="store_true", help="Include metrics based on the raw alignment of reads to the database (percent identity and percent coverage)")
     report.add_argument("-a", "--analysis-type", type=str.lower, choices=["16s", "its"], default="16s", help="Type of analysis: 16s or its. Default is 16s")
+    report.add_argument("-b", "--blast", type=Path, nargs="+", default=[],
+                        help="BLAST results of the split reads (blastn -outfmt \"6 qseqid staxids bitscore\") for the BLAST agreement column")
     report.set_defaults(func=make_report.run)
 
     metrics = subcommands.add_parser("alignment-metrics", help="Write the median aligned identity and coverage per taxon to a TSV")

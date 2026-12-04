@@ -4,6 +4,7 @@ import pandas as pd
 import pysam
 from pytest import approx
 
+from emuse.blast import blast_agreement
 from emuse.cli import main
 from emuse.split_reads import assign_reads, read_assignment_probabilities
 
@@ -58,3 +59,16 @@ def test_split_reads_subcommand(tmp_path):
         assert [read.name for read in unclassified] == ["read5"]
     assert (out_dir / "read_assignments.tsv").exists()
 
+
+def test_blast_agreement():
+    emu_tax_ids = pd.Series({"r1": "1280", "r2": "1280", "r3": "562", "r4": "562", "r5": "1313"})
+    blast = pd.DataFrame([
+        ("r1", "1280", 500), ("r1", "1313", 400),
+        ("r2", "1280", 500), ("r2", "1313", 495),
+        ("r3", "623", 500), ("r3", "562;623", 499),
+        ("r4", "1313", 500),
+    ], columns=["read_id", "tax_ids", "bitscore"])
+
+    agreement = blast_agreement(emu_tax_ids, blast, [["Escherichia coli", "Shigella flexneri"]], FakeTaxonomy())
+
+    assert agreement.set_index("tax_id")["blast_agreement"].to_dict() == {"1280": 0.5, "562": 0.5}

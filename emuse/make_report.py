@@ -6,12 +6,16 @@ from pathlib import Path
 import re
 import tomllib
 
+import pandas as pd
+
 from emuse.abundance import read_rel_abundance
 from emuse.alignment import get_alignment_metrics
+from emuse.blast import blast_agreement, read_blast_results
 from emuse.negative_control import compare_to_negative_controls, is_low_abundance, is_spike
 from emuse.qc import summary_stats, trana_version
 from emuse.read_assignment import read_assignment_summary
 from emuse.find_files import find_emu_file
+from emuse.split_reads import best_assignments, read_assignment_probabilities
 
 log = logging.getLogger(__name__)
 
@@ -27,14 +31,23 @@ DISPLAY_COLUMNS = {
     "mean_probability": "mean probability*",
     "median_identity": "median aligned identity",
     "median_coverage": "median aligned coverage",
+    "blast_agreement": "BLAST agreement",
 }
 NUMBER_FORMATS = {
     "estimated read counts": "{:.0f}",
     "abundance": "{:.2%}",
     "median aligned identity": "{:.2%}",
     "median aligned coverage": "{:.2%}",
+    "BLAST agreement": "{:.0%}",
 }
 HIGHLIGHT_COLOURS = {"spike": "#ddd6fe", "not_in_control": "#dcfce7"}
+
+
+def blast_agreement_colour(agreement):
+    """Red background that gets stronger the less BLAST agrees with Emu."""
+    if pd.isna(agreement):
+        return ""
+    return f"background-color: rgba(239, 68, 68, {0.8 * (1 - agreement):.2f})"
 
 
 def run(args):
@@ -91,6 +104,11 @@ def run(args):
     ENRICHMENT_FOLD_CUTOFF = config.get("enrichment_fold_cutoff", 25)
     LOW_ABUNDANCE_CUTOFF = config.get("low_abundance_cutoff", 0.005)
 
+    if args.blast:
+        emu_tax_ids = best_assignments(read_assignment_probabilities(assignment_file)).set_index("read_id")["tax_id"]
+        agreement = blast_agreement(emu_tax_ids, read_blast_results(args.blast), config.get("species_groups", []))
+        abundance_assignment = abundance_assignment.merge(agreement, on="tax_id", how="left")
+
     flags = compare_to_negative_controls(
         abundance_assignment,
         list(neg_controls.values()),
@@ -126,6 +144,9 @@ def run(args):
         })
         .hide(axis="index")
     )
+
+    if args.blast:
+        styled_abundance = styled_abundance.map(blast_agreement_colour, subset=["BLAST agreement"])
 
     # Convert to html table
     html_table = styled_abundance.to_html(index=False, border=0, escape=False)
@@ -173,6 +194,13 @@ def run(args):
                 + str(ENRICHMENT_FOLD_CUTOFF)
                 + '.<br>'
             )
+
+    if args.blast:
+        legend_lines.append(
+            '<span class="not-italic text-sm"><span class="font-bold text-black">BLAST agreement</span>: '
+            'Percentage of the reads Emu assigned to the species whose best BLAST hits are only that species. '
+            'Redder cells mean BLAST agrees less with Emu</span><br>'
+        )
 
     # Optional line for probability score
     if args.prob_score:
