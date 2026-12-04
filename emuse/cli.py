@@ -4,9 +4,16 @@ from importlib.metadata import version
 from pathlib import Path
 import sys
 
-from emuse import alignment, make_report
+from emuse import alignment, make_report, split_reads
 
 TOP_LEVEL_FLAGS = {"-h", "--help", "-v", "--version"}
+
+
+def probability(value):
+    value = float(value)
+    if not 0 <= value <= 1:
+        raise argparse.ArgumentTypeError("must be between 0 and 1")
+    return value
 
 
 def build_parser():
@@ -31,6 +38,16 @@ def build_parser():
                          help="Emu read-assignment-distributions.tsv (Emu --keep-read-assignments). Only its taxa are kept")
     metrics.add_argument("-o", "--output-file", type=Path, required=True, help="Path to the output TSV")
     metrics.set_defaults(func=alignment.run)
+
+    split = subcommands.add_parser("split-reads", help="Sort reads into one file per species using Emu's read assignments")
+    split.add_argument("-r", "--read-assignments", type=Path, required=True,
+                       help="Emu read-assignment-distributions.tsv (Emu --keep-read-assignments)")
+    split.add_argument("-q", "--reads", type=Path, required=True, help="The FASTQ or FASTA file Emu classified, optionally gzipped")
+    split.add_argument("-o", "--out-dir", type=Path, required=True, help="Directory for the split reads")
+    split.add_argument("-p", "--min-probability", type=probability, default=split_reads.DEFAULT_MIN_PROBABILITY,
+                       help=f"Reads whose most likely species has a lower probability go to {split_reads.AMBIGUOUS}. "
+                            f"Default is {split_reads.DEFAULT_MIN_PROBABILITY}")
+    split.set_defaults(func=split_reads.run)
 
     return argp, set(subcommands.choices)
 

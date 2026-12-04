@@ -53,8 +53,8 @@ This installs the `emuse` command-line tool.
 
 ## Usage
 
-emuse has two subcommands, `report` and `alignment-metrics` (`emuse -h` lists
-them). Run the report generator using:
+emuse has three subcommands, `report`, `alignment-metrics` and `split-reads`
+(`emuse -h` lists them). Run the report generator using:
 
 ```bash
 emuse report --input-dir <results_directory> \
@@ -141,6 +141,24 @@ emuse alignment-metrics \
 If `results/<sample>_alignment-metrics.tsv` exists, `--alignment-metrics` uses it
 and the SAM is not needed. Only taxa in the read-assignment file are included,
 so the TSV matches the abundance table.
+
+### Split reads
+
+`split-reads` sorts the reads Emu classified into one file per species, using
+Emu's read assignments (Emu `--keep-read-assignments`):
+
+```bash
+emuse split-reads \
+  --read-assignments <sample>_read-assignment-distributions.tsv \
+  --reads <sample>.fastq.gz \
+  --out-dir <sample>_split
+```
+
+Each read goes to its most likely species, as `<tax_id>_<species>.fastq.gz`.
+Reads whose most likely species has a probability below `--min-probability`
+(`-p`, default 0.5) go to `ambiguous`, and reads Emu didn't classify go to
+`unclassified`. It also writes `read_assignments.tsv` (most likely and runner-up
+species per read) and `summary.tsv` (reads per file).
 
 ### Roadmap
 
