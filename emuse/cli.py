@@ -1,4 +1,5 @@
 import argparse
+import logging
 from importlib.metadata import version
 from pathlib import Path
 import sys
@@ -40,4 +41,5 @@ def main(argv=None):
     if argv and argv[0] not in commands and argv[0] not in TOP_LEVEL_FLAGS:
         argv = ["report", *argv]
     args = argp.parse_args(argv)
+    logging.basicConfig(format="%(levelname)s: %(message)s")
     args.func(args)

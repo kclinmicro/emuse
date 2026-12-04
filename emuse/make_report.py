@@ -1,6 +1,6 @@
 from datetime import date
 from importlib import resources
-import sys
+import logging
 from jinja2 import Environment, FileSystemLoader
 from pathlib import Path
 import re
@@ -12,6 +12,8 @@ from emuse.negative_control import compare_to_negative_controls, is_low_abundanc
 from emuse.qc import summary_stats, trana_version
 from emuse.read_assignment import read_assignment_summary
 from emuse.find_files import find_emu_file
+
+log = logging.getLogger(__name__)
 
 # Bundled package data (templates, CSS, taxonomy mapping, default config)
 DATA_DIR = resources.files("emuse") / "data"
@@ -31,7 +33,7 @@ HIGHLIGHT_COLOURS = {"spike": "#ddd6fe", "not_in_control": "#dcfce7"}
 
 def run(args):
     if not args.neg_controls:
-        print("WARNING: No negative controls specified. Negative control comparisons will not be performed.", file=sys.stderr)
+        log.warning("No negative controls specified. Negative control comparisons will not be performed.")
 
     # Read CSS file content
     with open(DATA_DIR / "static" / "style.css", "r") as f:
