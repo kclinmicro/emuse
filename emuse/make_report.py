@@ -28,6 +28,12 @@ DISPLAY_COLUMNS = {
     "median_identity": "median aligned identity",
     "median_coverage": "median aligned coverage",
 }
+NUMBER_FORMATS = {
+    "estimated read counts": "{:.0f}",
+    "abundance": "{:.2%}",
+    "median aligned identity": "{:.2%}",
+    "median aligned coverage": "{:.2%}",
+}
 HIGHLIGHT_COLOURS = {"spike": "#ddd6fe", "not_in_control": "#dcfce7"}
 
 
@@ -113,12 +119,7 @@ def run(args):
     styled_abundance = (abundance_assignment.rename(columns=DISPLAY_COLUMNS).style
         .apply(highlight_row, axis=1)
         .apply(low_abundance, axis=1)
-        .format({
-            "estimated read counts": "{:.0f}",
-            "abundance": "{:.2%}",
-            "median aligned identity": "{:.2%}",
-            "median aligned coverage": "{:.2%}",
-            })
+        .format(NUMBER_FORMATS, na_rep="-")
         .set_properties(subset=["row"], **{
             "background-color": "#f2f2f2",
             "font-weight": "bold"
@@ -135,12 +136,7 @@ def run(args):
         styled_neg_control = (neg_control_ordered.rename(columns=DISPLAY_COLUMNS).style
             .apply(highlight_species, axis=1)
             .apply(low_abundance, axis=1)
-            .format({
-                "estimated read counts": "{:.0f}",
-                "abundance": "{:.2%}",
-                "median aligned identity": "{:.2%}",
-                "median aligned coverage": "{:.2%}",
-                })
+            .format(NUMBER_FORMATS, na_rep="-")
             .set_properties(subset=["row"], **{
                 "background-color": "#f2f2f2",
                 "font-weight": "bold"
