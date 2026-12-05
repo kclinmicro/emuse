@@ -1,0 +1,43 @@
+name: Publish to PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, e.g. v1.3.0
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v6.0.0
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-python@v6.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Check the package version matches the tag
+        run: |
+          VERSION=$(grep -oP '__version__ = "\K[^"]+' emuse/__init__.py)
+          if [ "v$VERSION" != "$TAG" ]; then
+            echo "emuse/__init__.py has version $VERSION but the tag is $TAG"
+            exit 1
+          fi
+
+      - name: Build
+        run: |
+          python -m pip install --upgrade build twine
+          python -m build
+          python -m twine check dist/*
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
